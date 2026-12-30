@@ -535,7 +535,7 @@ $("brain").value=cfg.brain;$("brain").onchange=e=>{const b=e.target.value;if(b==
 
 /* ---------- speaking up by itself ---------- */
 $("nudge").checked=cfg.nudge;$("nudge").onchange=e=>{cfg.nudge=e.target.checked;saveCfg()};
-async function brief(){const d=dkey(Date.now());if(!on||!cfg.nudge||ls.get("brief","")==d||new Date().getHours()<5||(!life.apple&&!life.google&&!open().length))return;ls.set("brief",d);await poke("(automatic: first start today) First use look_at_life. Then greet "+cfg.name+" and give the briefing for today in at most four short sentences: what is fixed, what is due, and what you suggest. If there is no plan yet, make one with plan_day.")}
+async function brief(){const d=dkey(Date.now());if(!on||!cfg.nudge||ls.get("brief","")==d||new Date().getHours()<5||(!life.apple&&!life.google&&!open().length))return;ls.set("brief",d);while(on&&(busy||talking||hearing))await sleep(1500);if(!on)return;await poke("(automatic: first start today) First use look_at_life. Then greet "+cfg.name+" and give the briefing for today in at most four short sentences: what is fixed, what is due, and what you suggest. If there is no plan yet, make one with plan_day.")}
 const told=new Set;setInterval(()=>{if(!on||!cfg.nudge||busy||talking||hearing)return;const n=Date.now(),x=events(n,n+6e5).find(x=>!x.all&&x.s>n&&!told.has(x.text+x.s));if(x){told.add(x.text+x.s);poke("(automatic) Tell "+cfg.name+" in one sentence that this starts at "+hm(x.s)+": "+x.text+(x.where?", at "+x.where:"")+". It is "+hm(n)+".")}},30000);
 
 /* ---------- camera and screen, one picture a second ---------- */
