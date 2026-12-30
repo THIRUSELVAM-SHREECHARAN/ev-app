@@ -16,7 +16,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}[hidden]{di
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(230px,320px) minmax(0,1fr) minmax(230px,320px);grid-template-areas:"h h h" "day mid do" "day f do";gap:0 28px;padding:max(14px,env(safe-area-inset-top)) var(--r) max(16px,env(safe-area-inset-bottom)) var(--l)}
 header{grid-area:h;display:flex;justify-content:space-between;align-items:center;gap:12px}
-header h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.02em;display:flex;gap:14px;align-items:baseline}#state{font-size:16px;font-weight:400;color:var(--dim)}
+header h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.02em;display:flex;gap:14px;align-items:baseline}#state{white-space:nowrap;font-size:16px;font-weight:400;color:var(--dim)}
 .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .seg{display:flex;border:1px solid var(--line);border-radius:22px}.seg button,.plain{border:0;background:none;min-height:42px;padding:0 14px;border-radius:21px;color:var(--dim)}
 .seg button[aria-pressed=true],.plain[aria-pressed=true]{background:var(--ice);color:var(--ground);font-weight:600}.plain{border:1px solid var(--line)}
@@ -87,7 +87,7 @@ form{grid-area:f;display:flex;gap:8px;width:100%;max-width:640px;justify-self:ce
 <h3>Gemini key</h3><p>Saved only in this browser, and in your own Google script if you turn on Siri.</p><label for="key2">Replace key</label><input id="key2" type="password" autocomplete="off"><button class="act" id="rmkey">Remove key from this device</button>
 </aside>
 <section id="ok" role="alertdialog" aria-labelledby="okt" hidden><h2 id="okt"></h2><pre id="okd" tabindex="0"></pre><div><button id="no">Don't</button><button id="yes">Do it</button></div></section>
-<section id="start"><div><h2 id="hi">Hey, Charlie.</h2><div id="need"><p>Paste your Gemini key. It stays in this browser. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a key</a></p><input id="key" type="password" autocomplete="off" aria-label="Gemini API key" placeholder="Gemini API key"></div><p>While E.V is on, your voice goes to Google's Gemini.</p><button id="go">Turn on E.V</button></div></section>
+<section id="start"><div><h2 id="hi">Hey, Charlie.</h2><div id="need"><p>Paste your Gemini key. It stays in this browser. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a key</a></p><input id="key" type="password" autocomplete="off" aria-label="Gemini API key" placeholder="Gemini API key"></div><p id="where">While E.V is on, your voice goes to Google's Gemini.</p><button id="go">Turn on E.V</button></div></section>
 <script type="text/plain" id="gs">// E.V in your own Google account: memory, mail, calendar, Drive, and the voice behind Siri and Apple Watch.
 // It answers only to your secret code. After changing it: Deploy, Manage deployments, edit, New version.
 const SECRET = "%%SECRET%%";
@@ -289,7 +289,7 @@ const alive=()=>facts.filter(f=>!f.del),saveCfg=()=>ls.set("cfg",cfg);
 let siri=false,macName="",freeTill=0;let on=false,ready=false,talking=false,hearing=false,busy=false,micLevel=0,syncMsg="";
 let noteAct=null;function note(t,a,fn){$("notet").textContent=t;$("notea").hidden=!a;$("notea").textContent=a||"";noteAct=fn;$("note").hidden=false}
 $("notex").onclick=()=>$("note").hidden=true;$("notea").onclick=()=>{$("note").hidden=true;noteAct&&noteAct()};
-function label(){$("state").textContent=!on?"Off":!ready&&!idle?"Connecting":talking?"Speaking, tap the hub to stop":busy?"Working on it":cfg.listen=="off"?"Microphone is off":hearing?"Hearing you":cfg.listen=="open"?"Go on, I'm listening":"Say “E.V”";$("stop").hidden=!talking;document.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l==cfg.listen))}
+function label(){$("state").textContent=!on?"Off":!ready&&!idle?"Connecting":talking?"Speaking, tap the orb to stop":busy?"Working on it":cfg.listen=="off"?"Microphone is off":hearing?"Hearing you":cfg.listen=="open"?"Go on, I'm listening":"Say “E.V”";$("stop").hidden=!talking;document.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l==cfg.listen))}
 setInterval(label,400);
 
 /* ---------- memory, kept in this browser and, if connected, in your Google Drive ---------- */
@@ -516,12 +516,13 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let sr=null;
 function deaf(){const x=sr;sr=null;hearing=false;if(x){x.onend=x.onresult=x.onerror=null;try{x.abort()}catch{}}}
 function ears(){if(cfg.brain!="ollama"||!on||cfg.listen=="off"||busy||talking||sr||document.hidden)return;if(!SR){note("This browser can't turn speech into text by itself. Typing works, or use Safari or Chrome.");return}const x=sr=new SR();x.lang=navigator.language||"en-GB";x.interimResults=true;x.onresult=e=>{hearing=true;const q=e.results[e.results.length-1];if(!q.isFinal)return;const v=q[0].transcript.trim();hearing=false;if(cfg.listen=="open"||Date.now()<openTill||NAMED.test(v))local(v.replace(/^\W*((hey|hi|ok|okay)\W+)?(e\W{0,2}\s?v|evie|eevee|ivy)\W+/i,"")||v)};
  x.onerror=e=>{if(/not-allowed|service|audio-capture/.test(e.error)){deaf();cfg.listen="off";note("The browser's speech recognition isn't allowed here. Typing works.")}};x.onend=()=>{if(sr==x){sr=null;setTimeout(ears,400)}};try{x.start()}catch{sr=null}}
-function setBrain(b){cfg.brain=b;saveCfg();$("brain").value=b;stage=0}
+function setBrain(b){cfg.brain=b;saveCfg();$("brain").value=b;stage=0;where()}
+function where(){$("where").textContent=cfg.brain=="gemini"?"While E.V is on, your voice goes to Google's Gemini.":"E.V thinks with Ollama on your Mac. Your browser turns speech into text."}where();
 $("brain").value=cfg.brain;$("brain").onchange=e=>{const b=e.target.value;if(b=="ollama"&&!cfg.mac){e.target.value="gemini";note("Ollama runs on your Mac. Install E.V there and pair it first.");return}const was=on;off();setBrain(b);if(was)power()};
 
 /* ---------- speaking up by itself ---------- */
 $("nudge").checked=cfg.nudge;$("nudge").onchange=e=>{cfg.nudge=e.target.checked;saveCfg()};
-async function brief(){const d=dkey(Date.now());if(!on||!cfg.nudge||ls.get("brief","")==d||new Date().getHours()<5||(!life.apple&&!life.google&&!open().length))return;ls.set("brief",d);await poke("(automatic: first start today) Greet "+cfg.name+" and give the briefing for today in at most four short sentences: what is fixed, what is due, and what you suggest. If there is no plan yet, make one with plan_day.")}
+async function brief(){const d=dkey(Date.now());if(!on||!cfg.nudge||ls.get("brief","")==d||new Date().getHours()<5||(!life.apple&&!life.google&&!open().length))return;ls.set("brief",d);await poke("(automatic: first start today) First use look_at_life. Then greet "+cfg.name+" and give the briefing for today in at most four short sentences: what is fixed, what is due, and what you suggest. If there is no plan yet, make one with plan_day.")}
 const told=new Set;setInterval(()=>{if(!on||!cfg.nudge||busy||talking||hearing)return;const n=Date.now(),x=events(n,n+6e5).find(x=>!x.all&&x.s>n&&!told.has(x.text+x.s));if(x){told.add(x.text+x.s);poke("(automatic) Tell "+cfg.name+" in one sentence that this starts at "+hm(x.s)+": "+x.text+(x.where?", at "+x.where:"")+". It is "+hm(n)+".")}},30000);
 
 /* ---------- camera and screen, one picture a second ---------- */
@@ -558,7 +559,7 @@ float n(vec3 q){return sin(q.x*2.1+t*.7)*sin(q.y*2.7-t*.5)+sin(q.z*3.3+t*.9)*.6+
 mat3 ry(float a){return mat3(cos(a),0,-sin(a),0,1,0,sin(a),0,cos(a));}mat3 rx(float a){return mat3(1,0,0,0,cos(a),sin(a),0,-sin(a),cos(a));}
 void main(){vec3 q=p.xyz;float w=p.w,f=n(q*1.2),core=step(w,.3);float r=1.+f*(.07+lv*.3+th*.13);r=mix(r,.25+.7*fract(w*37.)*(1.+.25*n(q*3.+t*.2)),core);
  vec3 v=ry(t*(.16+th*.5))*q*r;float k=step(.86,w),s=step(.93,w),a=fract(w*911.)*6.2832+t*(s>.5?1.6:-1.2);vec3 h=vec3(cos(a),sin(a),(fract(w*5003.)-.5)*.07)*1.32;h=(s>.5?rx(1.15):rx(-1.05))*h;v=mix(v,h,k*tl);
- v=rx(.35)*v;float z=2.9/(2.9-v.z);gl_Position=vec4(v.xy*z*.56,0,1);float hot=clamp(lv*1.3+core*.45+k*tl*.5+f*.16,0.,1.);
+ v=rx(.35)*v;float z=2.9/(2.9-v.z);gl_Position=vec4(v.xy*z*.56,0,1);float hot=clamp(lv*.55+core*(.4+lv*.5)+k*tl*.5+f*.16,0.,1.);
  vec3 red=vec3(1.,.2,.28),blue=vec3(.25,.5,1.);c=mix(blue,red,smoothstep(-.55,.6,q.y+f*.35+sin(t*.23)*.3));c=mix(c,vec3(1.,.9,.82),hot*hot*.85)*on;al=(.28+.5*z*z*.4+hot*.35)*(core>.5?.75:.6);gl_PointSize=px*(z*z*1.15+hot*1.2);}`,
  FS=`#version 300 es
 precision mediump float;in vec3 c;in float al;out vec4 o;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,0.,d)*al;o=vec4(c*a,a*.6);}`;
